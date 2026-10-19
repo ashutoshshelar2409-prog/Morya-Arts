@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Personal portfolio of a computer science student and aspiring developer.">
+  <title>Ashutosh Shantaram Shelar | Developer Portfolio</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navbar" aria-label="Main navigation">
+      <a class="logo" href="#home">Ashutosh Shantaram Shelar<span>.</span></a>
+
+      <div class="nav-links">
+        <a href="#about">About</a>
+        <a href="#skills">Skills</a>
+        <a href="#projects">Projects</a>
+        <a href="#contact">Contact</a>
+      </div>
+
+      <button
+        id="theme-toggle"
+        class="theme-toggle"
+        type="button"
+        aria-label="Switch to dark mode"
+      >
+        <span id="theme-icon" aria-hidden="true">☾</span>
+        <span id="theme-label">Dark mode</span>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="home" class="hero section">
+      <p class="eyebrow">FIRST-YEAR COMPUTER SCIENCE STUDENT</p>
+      <h1>Hi, I'm <span class="accent">Ashutosh.</span></h1>
+      <h2>A student who loves building things for the web.</h2>
+      <p class="hero-description">
+        I'm learning web development and programming, building projects,
+        and exploring how technology can solve real problems.
+      </p>
+
+      <div class="hero-actions">
+        <a class="button primary-button" href="#projects">
+          Explore my work
+        </a>
+        <a class="button secondary-button"
+           href="https://github.com/ashutoshshelar2409-prog"
+           target="_blank"
+           rel="noopener noreferrer">
+          GitHub ↗
+        </a>
+      </div>
+    </section>
+
+    <section id="about" class="section content-section">
+      <p class="eyebrow">A LITTLE ABOUT ME</p>
+      <h2>Learning by building.</h2>
+      <p>
+        I'm a first-year CSE (AI) student interested in software development,
+        artificial intelligence, and open-source projects. I enjoy learning
+        new concepts and applying them through hands-on work.
+      </p>
+    </section>
+
+    <section id="skills" class="section content-section">
+      <p class="eyebrow">MY TOOLKIT</p>
+      <h2>Skills I'm developing</h2>
+      <div class="skill-list">
+        <span class="skill">C / C++</span>
+        <span class="skill">Python</span>
+        <span class="skill">HTML</span>
+        <span class="skill">CSS</span>
+        <span class="skill">JavaScript</span>
+        <span class="skill">Git & GitHub</span>
+      </div>
+    </section>
+
+    <section id="projects" class="section content-section">
+      <p class="eyebrow">SELECTED WORK</p>
+      <h2>Projects I've worked on</h2>
+
+      <div class="project-grid">
+        <article class="project-card">
+          <p class="project-number">PROJECT 01</p>
+          <h3>SafeGuard Safety Engine</h3>
+          <p>
+            A safety-focused route scoring project designed to compare
+            routes using multiple safety factors.
+          </p>
+          <p class="project-tech">Python · Data processing · APIs</p>
+          <a href="https://github.com/ashutoshshelar2409-prog/SafeGuard-Safety-Engine"
+             target="_blank"
+             rel="noopener noreferrer">
+            View project ↗
+          </a>
+        </article>
+
+        <article class="project-card">
+          <p class="project-number">PROJECT 02</p>
+          <h3>Expense Tracker</h3>
+          <p>
+            A project for recording expenses and organizing spending
+            information.
+          </p>
+          <p class="project-tech">Web development · Data management</p>
+          <a href="https://github.com/ashutoshshelar2409-prog/Expense-Tracker"
+             target="_blank"
+             rel="noopener noreferrer">
+            View project ↗
+          </a>
+        </article>
+
+        <article class="project-card">
+          <p class="project-number">PROJECT 03</p>
+          <h3>Open Source</h3>
+          <p>
+            Learning collaborative development through Git, GitHub,
+            documentation, and pull requests.
+          </p>
+          <p class="project-tech">Git · GitHub · Collaboration</p>
+          <a href="https://github.com/firstcontributions/first-contributions/pull/126860"
+             target="_blank"
+             rel="noopener noreferrer">
+            View contribution ↗
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <section id="contact" class="section contact-section">
+      <p class="eyebrow">LET'S CONNECT</p>
+      <h2>Have an idea or project?</h2>
+      <p>I'm always interested in learning, collaborating, and building.</p>
+      <a class="button primary-button"
+         href="mailto:ashutosh.shelar2409@gmail.com">
+        Contact me
+      </a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Designed and built by Ashutosh.</p>
+    <p>© <span id="current-year"></span> All rights reserved.</p>
+  </footer>
+</body>
+</html>
