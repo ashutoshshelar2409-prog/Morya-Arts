@@ -9,6 +9,7 @@ import {
   buildMapsUrl,
   formatPrice,
   getCategories,
+  getImageLqip,
   getImageUrl,
   getProducts,
   getReviews,
@@ -100,17 +101,23 @@ const googleLink = settings.googleReviewsUrl || mapsUrl
 
         <div class="featured-carousel" data-featured-carousel>
           {featuredProducts.map((product) => {
-            const thumb = getImageUrl(product.photos?.[0], {width: 480, quality: 80})
+            const thumb = getImageUrl(product.photos?.[0], {width: 360, quality: 72})
+            const lqip = getImageLqip(product.photos?.[0])
             return (
               <a
                 class="featured-slide-card"
                 href={`/product/${product.slug}`}
                 data-astro-prefetch
               >
-                <div class="featured-slide-frame">
+                <div
+                  class="featured-slide-frame"
+                  style={lqip ? `background-image: url(${lqip}); background-size: cover; background-position: center;` : undefined}
+                >
                   {thumb ? (
                     <img
                       src={thumb}
+                      width="360"
+                      height="450"
                       alt={product.photos?.[0]?.alt || product.name}
                       loading="lazy"
                       decoding="async"
@@ -136,7 +143,7 @@ const googleLink = settings.googleReviewsUrl || mapsUrl
   }
 
   <!-- Full Interactive Catalogue -->
-  <section id="catalogue" class="home-section catalogue-section" data-reveal aria-labelledby="catalogue-heading">
+  <section id="catalogue" class="home-section catalogue-section" aria-labelledby="catalogue-heading">
     <div class="section-heading-row">
       <div>
         <p class="section-eyebrow">Complete collection</p>

@@ -22,37 +22,40 @@
     onScroll()
     window.addEventListener('scroll', onScroll, {passive: true})
 
-    // Smooth scroll-reveal for elements marked [data-reveal]
+    // Smooth scroll-reveal for BELOW-the-fold sections only (fail-open: never hides visible content!)
     const revealEls = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'))
-    if (revealEls.length > 0) {
-      if (reduceMotion || !('IntersectionObserver' in window)) {
-        revealEls.forEach((el) => el.classList.add('is-revealed'))
-      } else {
-        const observer = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                entry.target.classList.add('is-revealed')
-                observer.unobserve(entry.target)
-              }
-            })
-          },
-          {threshold: 0.12, rootMargin: '0px 0px -30px 0px'}
-        )
+    if (revealEls.length > 0 && !reduceMotion && 'IntersectionObserver' in window) {
+      document.documentElement.classList.add('reveal-ready')
 
-        revealEls.forEach((el) => {
-          el.classList.remove('is-revealed')
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-revealed')
+              observer.unobserve(entry.target)
+            }
+          })
+        },
+        {threshold: 0.05, rootMargin: '0px 0px -10px 0px'}
+      )
+
+      const viewportBottom = window.innerHeight || document.documentElement.clientHeight
+      revealEls.forEach((el) => {
+        const rect = el.getBoundingClientRect()
+        if (rect.top < viewportBottom + 40) {
+          el.classList.add('is-revealed')
+        } else {
           observer.observe(el)
-        })
+        }
+      })
 
-        document.addEventListener(
-          'astro:before-swap',
-          () => {
-            observer.disconnect()
-          },
-          {once: true}
-        )
-      }
+      document.addEventListener(
+        'astro:before-swap',
+        () => {
+          observer.disconnect()
+        },
+        {once: true}
+      )
     }
 
     document.addEventListener(

@@ -1,5 +1,5 @@
 ---
-import {getImageSrcSet, getImageUrl} from '../lib/sanity'
+import {getImageLqip, getImageSrcSet, getImageUrl} from '../lib/sanity'
 import type {SanityImageWithAlt} from '../lib/types'
 
 interface Props {
@@ -13,10 +13,12 @@ const {photos, productName, productCode} = Astro.props
 const preparedPhotos = (photos && photos.length > 0 ? photos : [{alt: productName}]).map(
   (photo, index) => ({
     alt: photo.alt || `${productName} — photo ${index + 1}`,
-    mainUrl: getImageUrl(photo, {width: 960, quality: 85}),
-    zoomUrl: getImageUrl(photo, {width: 1600, quality: 88}),
-    thumbUrl: getImageUrl(photo, {width: 180, quality: 75}),
-    srcSet: getImageSrcSet(photo, [480, 720, 960]),
+    mainUrl: getImageUrl(photo, {width: 720, quality: 75}),
+    zoomUrl: getImageUrl(photo, {width: 1400, quality: 82}),
+    thumbUrl: getImageUrl(photo, {width: 120, quality: 65}),
+    lqip: getImageLqip(photo),
+    dims: photo.asset?.metadata?.dimensions,
+    srcSet: getImageSrcSet(photo, [380, 560, 720], 75),
   })
 )
 
@@ -29,7 +31,11 @@ const hasAnyRealImage = preparedPhotos.some((p) => Boolean(p.mainUrl))
     <div class="gallery-track" data-gallery-track>
       {
         preparedPhotos.map((photo, index) => (
-          <div class="gallery-slide" data-slide-index={index}>
+          <div
+            class="gallery-slide"
+            data-slide-index={index}
+            style={photo.lqip ? `background-image: url(${photo.lqip}); background-size: cover; background-position: center;` : undefined}
+          >
             {photo.mainUrl ? (
               <button
                 type="button"
@@ -43,10 +49,12 @@ const hasAnyRealImage = preparedPhotos.some((p) => Boolean(p.mainUrl))
                   src={photo.mainUrl}
                   srcset={photo.srcSet}
                   sizes="(min-width: 52rem) 48vw, 94vw"
+                  width={photo.dims?.width ?? 720}
+                  height={photo.dims?.height ?? 900}
                   alt={photo.alt}
                   loading={index === 0 ? 'eager' : 'lazy'}
                   decoding="async"
-                  fetchpriority={index === 0 ? 'high' : undefined}
+                  fetchpriority={index === 0 ? 'high' : 'low'}
                 />
               </button>
             ) : (

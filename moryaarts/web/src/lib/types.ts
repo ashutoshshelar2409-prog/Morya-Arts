@@ -3,7 +3,16 @@ export type ProductStatus = 'available' | 'out_of_stock' | 'hidden'
 export interface SanityImageWithAlt {
   asset?: {
     _ref?: string
+    _id?: string
     url?: string
+    metadata?: {
+      lqip?: string | null
+      dimensions?: {
+        width: number
+        height: number
+        aspectRatio: number
+      } | null
+    } | null
   }
   alt?: string
   hotspot?: {

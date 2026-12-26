@@ -1,5 +1,5 @@
 ---
-import {formatPrice, getImageSrcSet, getImageUrl} from '../lib/sanity'
+import {formatPrice, getImageLqip, getImageSrcSet, getImageUrl} from '../lib/sanity'
 import type {ProductItem} from '../lib/types'
 
 interface Props {
@@ -11,11 +11,14 @@ interface Props {
 const {product, eager = false, index = 0} = Astro.props
 const primaryPhoto = product.photos?.[0]
 const photoCount = product.photos?.length ?? 0
-const imageUrl = getImageUrl(primaryPhoto, {width: 640, quality: 80})
-const srcSet = getImageSrcSet(primaryPhoto, [400, 640, 800])
+const imageUrl = getImageUrl(primaryPhoto, {width: 420, quality: 72})
+const srcSet = getImageSrcSet(primaryPhoto, [240, 360, 480], 72)
+const lqip = getImageLqip(primaryPhoto)
+const dims = primaryPhoto?.asset?.metadata?.dimensions
 const priceText = formatPrice(product.price)
 const isOutOfStock = product.status === 'out_of_stock'
 const hasNumericPrice = typeof product.price === 'number' && !Number.isNaN(product.price)
+const isTopRow = eager && index < 2
 ---
 
 <li
@@ -28,17 +31,22 @@ const hasNumericPrice = typeof product.price === 'number' && !Number.isNaN(produ
   data-order={String(index)}
 >
   <a class="product-card-link" href={`/product/${product.slug}`} data-astro-prefetch>
-    <div class="product-frame">
+    <div
+      class="product-frame"
+      style={lqip ? `background-image: url(${lqip}); background-size: cover; background-position: center;` : undefined}
+    >
       {
         imageUrl ? (
           <img
             src={imageUrl}
             srcset={srcSet}
             sizes="(min-width: 72rem) 23vw, (min-width: 56rem) 30vw, 46vw"
+            width={dims?.width ?? 420}
+            height={dims?.height ?? 525}
             alt={primaryPhoto?.alt || product.name}
-            loading={eager ? 'eager' : 'lazy'}
+            loading={isTopRow ? 'eager' : 'lazy'}
             decoding="async"
-            fetchpriority={eager ? 'high' : undefined}
+            fetchpriority={isTopRow ? 'high' : 'low'}
           />
         ) : (
           <div class="photo-placeholder" aria-hidden="true">

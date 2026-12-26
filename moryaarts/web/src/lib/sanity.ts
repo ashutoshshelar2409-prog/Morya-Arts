@@ -32,16 +32,30 @@ const client: SanityClient | null = isSanityConfigured
 
 const builder = client ? imageUrlBuilder(client) : null
 
+function getAssetSource(source: SanityImageWithAlt | null | undefined) {
+  if (!source?.asset) return null
+  if (source.asset._ref || source.asset._id) {
+    return {
+      ...source,
+      asset: {
+        _ref: source.asset._ref || source.asset._id,
+      },
+    }
+  }
+  return null
+}
+
 export function getImageUrl(
   source: SanityImageWithAlt | null | undefined,
   options: {width?: number; height?: number; quality?: number} = {}
 ): string | null {
   if (!source) return null
-  if (builder && source.asset?._ref) {
-    let img = builder.image(source).auto('format').fit('max')
+  const normalized = getAssetSource(source)
+  if (builder && normalized) {
+    let img = builder.image(normalized).auto('format').fit('max')
     if (options.width) img = img.width(options.width)
     if (options.height) img = img.height(options.height)
-    if (options.quality) img = img.quality(options.quality)
+    img = img.quality(options.quality ?? 72)
     return img.url()
   }
   if (source.asset?.url) {
@@ -52,22 +66,28 @@ export function getImageUrl(
 
 export function getImageSrcSet(
   source: SanityImageWithAlt | null | undefined,
-  widths: number[] = [400, 640, 800]
+  widths: number[] = [280, 420, 560],
+  quality = 72
 ): string | undefined {
-  if (!builder || !source?.asset?._ref) return undefined
+  const normalized = getAssetSource(source)
+  if (!builder || !normalized) return undefined
   return widths
     .map((w) => {
-      const url = builder.image(source).auto('format').fit('max').width(w).quality(80).url()
+      const url = builder.image(normalized).auto('format').fit('max').width(w).quality(quality).url()
       return `${url} ${w}w`
     })
     .join(', ')
+}
+
+export function getImageLqip(source: SanityImageWithAlt | null | undefined): string | null {
+  return source?.asset?.metadata?.lqip || null
 }
 
 const SITE_SETTINGS_QUERY = defineQuery(`
   *[_id == "siteSettings"][0]{
     businessName,
     logo{
-      asset,
+      asset->{_id, url, metadata{lqip, dimensions}},
       alt,
       hotspot,
       crop
@@ -108,7 +128,7 @@ const PRODUCTS_QUERY = defineQuery(`
       "slug": slug.current
     },
     photos[]{
-      asset,
+      asset->{_id, url, metadata{lqip, dimensions}},
       alt,
       hotspot,
       crop
