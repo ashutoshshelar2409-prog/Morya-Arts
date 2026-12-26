@@ -1,0 +1,99 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import WhatsAppButton from '../components/WhatsAppButton.astro'
+import {buildMapsUrl, getReviews, getSiteSettings} from '../lib/sanity'
+
+const [settings, reviews] = await Promise.all([getSiteSettings(), getReviews()])
+const mapsUrl = buildMapsUrl(settings.address)
+const googleLink = settings.googleReviewsUrl || mapsUrl
+---
+
+<BaseLayout
+  title="Google Reviews"
+  description={`Customer reviews for ${settings.businessName} in Hadapsar, Pune. Read feedback or share your review on Google.`}
+>
+  <section class="reviews-hero">
+    <p class="contact-label">Customer feedback</p>
+    <h1>Google Reviews</h1>
+
+    {
+      settings.googleRating ? (
+        <div class="rating-summary">
+          <span class="rating-big">{settings.googleRating.toFixed(1)}</span>
+          <div class="rating-meta">
+            <span
+              class="review-stars rating-stars-lg"
+              aria-label={`${settings.googleRating} out of 5 stars`}
+            >
+              {'★'.repeat(Math.round(settings.googleRating))}
+              {'☆'.repeat(5 - Math.round(settings.googleRating))}
+            </span>
+            <span class="page-meta">
+              {settings.googleReviewCount
+                ? `Based on ${settings.googleReviewCount} Google reviews`
+                : 'Rated on Google'}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <p class="page-meta">
+          Real feedback shared by customers of {settings.businessName}, Hadapsar, Pune.
+        </p>
+      )
+    }
+
+    <div class="action-group action-group-row reviews-cta">
+      <a class="btn btn-primary" href={googleLink} target="_blank" rel="noopener noreferrer">
+        Read &amp; write a Google Review
+      </a>
+      <a class="btn btn-secondary" href="/" data-astro-prefetch>
+        Browse catalogue
+      </a>
+    </div>
+  </section>
+
+  {
+    reviews.length > 0 ? (
+      <ul class="reviews-grid" aria-label="Customer reviews">
+        {reviews.map((review) => (
+          <li class="review-card">
+            <div class="review-card-top">
+              <span class="review-stars" aria-label={`${review.rating} out of 5 stars`}>
+                {'★'.repeat(review.rating)}
+                {'☆'.repeat(5 - review.rating)}
+              </span>
+              {review.dateLabel && <span class="review-date">{review.dateLabel}</span>}
+            </div>
+            <p class="review-quote">“{review.quote}”</p>
+            <div class="review-footer">
+              <span class="review-author">{review.authorName}</span>
+              {review.sourceUrl && (
+                <a href={review.sourceUrl} target="_blank" rel="noopener noreferrer">
+                  View on Google
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div class="empty-state">
+        <h2>Verified reviews are published on Google</h2>
+        <p>
+          You can read all customer experiences or leave your own review directly on our Google
+          listing. Once added in Sanity Studio under <strong>Google Reviews</strong>, selected
+          reviews will also appear here automatically.
+        </p>
+        <div class="action-group action-group-row">
+          <a class="btn btn-primary" href={googleLink} target="_blank" rel="noopener noreferrer">
+            Open on Google Maps
+          </a>
+          <WhatsAppButton
+            whatsappNumber={settings.whatsappNumber}
+            businessName={settings.businessName}
+          />
+        </div>
+      </div>
+    )
+  }
+</BaseLayout>

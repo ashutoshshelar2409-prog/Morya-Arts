@@ -1,0 +1,157 @@
+---
+interface Props {
+  totalCount: number
+}
+
+const {totalCount} = Astro.props
+---
+
+<div class="catalogue-toolbar" data-catalogue-controls role="search" aria-label="Filter catalogue">
+  <div class="search-wrap">
+    <svg
+      class="search-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+    </svg>
+    <label for="catalogue-search" class="sr-only">Search by product name or code</label>
+    <input
+      id="catalogue-search"
+      class="search-input"
+      type="search"
+      placeholder="Search name or code..."
+      autocomplete="off"
+      data-search-input
+    />
+    <button
+      type="button"
+      class="search-clear"
+      aria-label="Clear search"
+      data-search-clear
+      hidden
+    >
+      ×
+    </button>
+  </div>
+
+  <div class="toolbar-actions">
+    <label class="filter-toggle">
+      <input type="checkbox" data-instock-toggle />
+      <span>In stock only</span>
+    </label>
+
+    <label for="catalogue-sort" class="sr-only">Sort products</label>
+    <select id="catalogue-sort" class="sort-select" data-sort-select>
+      <option value="default">Sort: Default</option>
+      <option value="name-asc">Name: A to Z</option>
+      <option value="price-asc">Price: Low to High</option>
+      <option value="price-desc">Price: High to Low</option>
+    </select>
+
+    <p class="results-meta" aria-live="polite" data-results-count>
+      {totalCount === 1 ? '1 item' : `${totalCount} items`}
+    </p>
+  </div>
+</div>
+
+<script>
+  function initCatalogueControls() {
+    const controls = document.querySelector<HTMLElement>('[data-catalogue-controls]')
+    const grid = document.querySelector<HTMLElement>('[data-product-grid]')
+    if (!controls || !grid || controls.dataset.bound === 'true') return
+    controls.dataset.bound = 'true'
+
+    const searchInput = controls.querySelector<HTMLInputElement>('[data-search-input]')
+    const clearBtn = controls.querySelector<HTMLButtonElement>('[data-search-clear]')
+    const inStockToggle = controls.querySelector<HTMLInputElement>('[data-instock-toggle]')
+    const sortSelect = controls.querySelector<HTMLSelectElement>('[data-sort-select]')
+    const countEl = controls.querySelector<HTMLElement>('[data-results-count]')
+    const emptyEl = document.querySelector<HTMLElement>('[data-filter-empty]')
+    const resetBtn = document.querySelector<HTMLButtonElement>('[data-reset-filters]')
+
+    const getCards = () => Array.from(grid.querySelectorAll<HTMLElement>('[data-product-card]'))
+
+    const applyFilters = () => {
+      const query = (searchInput?.value ?? '').trim().toLowerCase()
+      const onlyInStock = Boolean(inStockToggle?.checked)
+      const sortMode = sortSelect?.value ?? 'default'
+
+      if (clearBtn) {
+        clearBtn.hidden = query.length === 0
+      }
+
+      const cards = getCards()
+
+      // Sort
+      cards.sort((a, b) => {
+        if (sortMode === 'name-asc') {
+          return (a.dataset.name ?? '').localeCompare(b.dataset.name ?? '')
+        }
+        if (sortMode === 'price-asc' || sortMode === 'price-desc') {
+          const aRaw = a.dataset.price
+          const bRaw = b.dataset.price
+          const aHas = aRaw !== '' && aRaw !== undefined
+          const bHas = bRaw !== '' && bRaw !== undefined
+          if (!aHas && !bHas) return Number(a.dataset.order) - Number(b.dataset.order)
+          if (!aHas) return 1
+          if (!bHas) return -1
+          const diff = Number(aRaw) - Number(bRaw)
+          return sortMode === 'price-asc' ? diff : -diff
+        }
+        return Number(a.dataset.order) - Number(b.dataset.order)
+      })
+
+      let visibleCount = 0
+      const fragment = document.createDocumentFragment()
+
+      for (const card of cards) {
+        const name = card.dataset.name ?? ''
+        const code = card.dataset.code ?? ''
+        const status = card.dataset.status ?? ''
+
+        const matchesQuery = !query || name.includes(query) || code.includes(query)
+        const matchesStock = !onlyInStock || status === 'available'
+        const isVisible = matchesQuery && matchesStock
+
+        card.hidden = !isVisible
+        if (isVisible) visibleCount += 1
+        fragment.appendChild(card)
+      }
+
+      grid.appendChild(fragment)
+
+      if (countEl) {
+        countEl.textContent = visibleCount === 1 ? '1 item' : `${visibleCount} items`
+      }
+      if (emptyEl) {
+        emptyEl.hidden = visibleCount > 0
+      }
+    }
+
+    searchInput?.addEventListener('input', applyFilters)
+    inStockToggle?.addEventListener('change', applyFilters)
+    sortSelect?.addEventListener('change', applyFilters)
+
+    clearBtn?.addEventListener('click', () => {
+      if (searchInput) {
+        searchInput.value = ''
+        searchInput.focus()
+      }
+      applyFilters()
+    })
+
+    resetBtn?.addEventListener('click', () => {
+      if (searchInput) searchInput.value = ''
+      if (inStockToggle) inStockToggle.checked = false
+      if (sortSelect) sortSelect.value = 'default'
+      applyFilters()
+    })
+  }
+
+  document.addEventListener('astro:page-load', initCatalogueControls)
+</script>

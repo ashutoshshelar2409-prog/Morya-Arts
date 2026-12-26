@@ -1,0 +1,235 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import ProductGallery from '../../components/ProductGallery.astro'
+import WhatsAppButton from '../../components/WhatsAppButton.astro'
+import {formatPrice, getImageUrl, getProducts, getSiteSettings} from '../../lib/sanity'
+import {cleanPhoneDigits} from '../../lib/whatsapp'
+import type {ProductItem} from '../../lib/types'
+
+export async function getStaticPaths() {
+  const products = await getProducts()
+  return products.map((product) => ({
+    params: {slug: product.slug},
+    props: {product},
+  }))
+}
+
+interface Props {
+  product: ProductItem
+}
+
+const {product} = Astro.props
+const settings = await getSiteSettings()
+
+const priceText = formatPrice(product.price)
+const isOutOfStock = product.status === 'out_of_stock'
+const canonicalUrl = Astro.site
+  ? new URL(`/product/${product.slug}`, Astro.site).href
+  : Astro.url.href
+
+const firstPhoto = product.photos?.[0]
+const ogImage = getImageUrl(firstPhoto, {width: 1200, quality: 85})
+const primaryPhone = settings.phones?.[0]
+
+const marketplaceLinks = [
+  product.amazonUrl ? {label: 'Buy on Amazon', href: product.amazonUrl, className: 'btn-market btn-amazon'} : null,
+  product.flipkartUrl ? {label: 'Buy on Flipkart', href: product.flipkartUrl, className: 'btn-market btn-flipkart'} : null,
+  product.meeshoUrl ? {label: 'Buy on Meesho', href: product.meeshoUrl, className: 'btn-market btn-meesho'} : null,
+].filter((item): item is {label: string; href: string; className: string} => item !== null)
+
+const detailRows: Array<{label: string; value: string}> = []
+if (product.material) detailRows.push({label: 'Material', value: product.material})
+if (product.size) detailRows.push({label: 'Size', value: product.size})
+if (product.weightOrPackSize) {
+  detailRows.push({label: 'Weight / Pack size', value: product.weightOrPackSize})
+}
+if (product.ingredients) detailRows.push({label: 'Ingredients', value: product.ingredients})
+if (product.customisable === 'yes') {
+  detailRows.push({label: 'Customisable', value: 'Yes'})
+} else if (product.customisable === 'no') {
+  detailRows.push({label: 'Customisable', value: 'No'})
+}
+
+const metaDescriptionParts = [
+  `${product.name} (${product.productCode})`,
+  product.category?.name,
+  priceText,
+  product.material || undefined,
+  isOutOfStock ? 'Currently out of stock' : 'Order on WhatsApp',
+].filter(Boolean)
+const metaDescription = metaDescriptionParts.join(' · ')
+---
+
+<BaseLayout
+  title={`${product.name} (${product.productCode})`}
+  description={metaDescription}
+  ogImage={ogImage}
+  canonicalUrl={canonicalUrl}
+  hasStickyBar
+>
+  <nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+      <li><a href="/" data-astro-prefetch>Catalogue</a></li>
+      <li aria-hidden="true">/</li>
+      {
+        product.category?.slug && (
+          <>
+            <li>
+              <a href={`/category/${product.category.slug}`} data-astro-prefetch>
+                {product.category.name}
+              </a>
+            </li>
+            <li aria-hidden="true">/</li>
+          </>
+        )
+      }
+      <li aria-current="page">{product.name}</li>
+    </ol>
+  </nav>
+
+  {
+    product.isSample && (
+      <p class="sample-notice">
+        Sample product entry. Replace with real items inside Sanity Studio.
+      </p>
+    )
+  }
+
+  <div class="product-detail">
+    <ProductGallery
+      photos={product.photos}
+      productName={product.name}
+      productCode={product.productCode}
+    />
+
+    <section class="product-summary" aria-labelledby="product-heading">
+      <div class="code-row">
+        <p class="detail-code">{product.productCode}</p>
+        <button
+          type="button"
+          class="copy-code-btn"
+          data-copy-code={product.productCode}
+          aria-label={`Copy product code ${product.productCode}`}
+        >
+          Copy code
+        </button>
+      </div>
+
+      <h1 id="product-heading">{product.name}</h1>
+
+      <p class="detail-price">{priceText}</p>
+
+      <div class="detail-status">
+        {
+          isOutOfStock ? (
+            <span class="status-out">Out of stock</span>
+          ) : (
+            <span class="status-available-dot">Available</span>
+          )
+        }
+      </div>
+
+      <div class="cta-stack">
+        <WhatsAppButton
+          whatsappNumber={settings.whatsappNumber}
+          productName={product.name}
+          productCode={product.productCode}
+          pageUrl={canonicalUrl}
+          status={product.status}
+          fullWidth
+        />
+        {
+          primaryPhone && (
+            <a
+              class="btn btn-secondary btn-full"
+              href={`tel:+91${cleanPhoneDigits(primaryPhone).slice(-10)}`}
+            >
+              Call {primaryPhone}
+            </a>
+          )
+        }
+        <p class="trust-note">
+          Direct order with {settings.businessName}, Hadapsar, Pune. Product code and link are
+          included automatically in your WhatsApp message.
+        </p>
+      </div>
+
+      {
+        marketplaceLinks.length > 0 && (
+          <div class="marketplace-section" aria-label="Order online">
+            <p class="marketplace-heading">Also available on</p>
+            <div class="marketplace-buttons">
+              {marketplaceLinks.map((link) => (
+                <a
+                  class={`btn ${link.className}`}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>{link.label}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        )
+      }
+
+      {
+        detailRows.length > 0 && (
+          <>
+            <hr class="thin-divider" />
+            <dl class="details-list">
+              {detailRows.map((row) => (
+                <div class="details-row">
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )
+      }
+    </section>
+  </div>
+
+  <!-- Sticky Mobile Bottom Order Bar -->
+  <div class="mobile-order-bar" role="region" aria-label="Quick order bar">
+    <div class="mobile-order-price">
+      <span class="mobile-order-label">{product.productCode}</span>
+      <span class="mobile-order-value">{priceText}</span>
+    </div>
+    <WhatsAppButton
+      whatsappNumber={settings.whatsappNumber}
+      productName={product.name}
+      productCode={product.productCode}
+      pageUrl={canonicalUrl}
+      status={product.status}
+    />
+  </div>
+</BaseLayout>
+
+<script>
+  function initCopyCode() {
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-copy-code]')
+    buttons.forEach((btn) => {
+      if (btn.dataset.bound === 'true') return
+      btn.dataset.bound = 'true'
+      btn.addEventListener('click', async () => {
+        const code = btn.dataset.copyCode ?? ''
+        try {
+          await navigator.clipboard.writeText(code)
+          const original = btn.textContent
+          btn.textContent = 'Copied!'
+          window.setTimeout(() => {
+            btn.textContent = original || 'Copy code'
+          }, 1600)
+        } catch {
+          btn.textContent = code
+        }
+      })
+    })
+  }
+
+  document.addEventListener('astro:page-load', initCopyCode)
+</script>

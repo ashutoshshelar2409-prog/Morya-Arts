@@ -1,0 +1,308 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import HeroSlider from '../components/HeroSlider.astro'
+import CategoryNav from '../components/CategoryNav.astro'
+import CatalogueControls from '../components/CatalogueControls.astro'
+import ProductCard from '../components/ProductCard.astro'
+import WhatsAppButton from '../components/WhatsAppButton.astro'
+import {
+  buildMapsUrl,
+  formatPrice,
+  getCategories,
+  getImageUrl,
+  getProducts,
+  getReviews,
+  getSiteSettings,
+  isSanityConfigured,
+} from '../lib/sanity'
+
+const [settings, categories, products, reviews] = await Promise.all([
+  getSiteSettings(),
+  getCategories(),
+  getProducts(),
+  getReviews(),
+])
+
+const mapsUrl = buildMapsUrl(settings.address)
+const previewReviews = reviews.slice(0, 3)
+const featuredProducts = products.slice(0, 6)
+const googleLink = settings.googleReviewsUrl || mapsUrl
+---
+
+<BaseLayout>
+  <!-- Interactive Hero Slider -->
+  <HeroSlider settings={settings} featuredProducts={products} />
+
+  <!-- Shop by Category Visual Showcase -->
+  {
+    categories.length > 0 && (
+      <section id="categories" class="home-section" data-reveal aria-labelledby="categories-heading">
+        <div class="section-heading-row">
+          <div>
+            <p class="section-eyebrow">Browse by department</p>
+            <h2 id="categories-heading">Shop by Category</h2>
+          </div>
+          <a class="section-link" href="#catalogue">
+            View all items →
+          </a>
+        </div>
+
+        <ul class="category-cards-grid">
+          {categories.map((category, index) => {
+            const count = products.filter((p) => p.category?.slug === category.slug).length
+            return (
+              <li
+                class="category-showcase-item"
+                style={`--delay: ${Math.min(index * 50, 250)}ms`}
+              >
+                <a
+                  class="category-showcase-card"
+                  href={`/category/${category.slug}`}
+                  data-astro-prefetch
+                >
+                  <span class="category-index">{String(index + 1).padStart(2, '0')}</span>
+                  <span class="category-showcase-name">{category.name}</span>
+                  <span class="category-showcase-meta">
+                    {count > 0 ? `${count} ${count === 1 ? 'item' : 'items'}` : 'Explore'} →
+                  </span>
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    )
+  }
+
+  <!-- Featured Horizontal Carousel -->
+  {
+    featuredProducts.length > 0 && (
+      <section class="home-section" data-reveal aria-labelledby="featured-heading">
+        <div class="section-heading-row">
+          <div>
+            <p class="section-eyebrow">Swipe to browse</p>
+            <h2 id="featured-heading">Featured Items</h2>
+          </div>
+          <div class="carousel-arrows" aria-label="Scroll featured items">
+            <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Scroll left">
+              ‹
+            </button>
+            <button
+              type="button"
+              class="carousel-arrow"
+              data-carousel-next
+              aria-label="Scroll right"
+            >
+              ›
+            </button>
+          </div>
+        </div>
+
+        <div class="featured-carousel" data-featured-carousel>
+          {featuredProducts.map((product) => {
+            const thumb = getImageUrl(product.photos?.[0], {width: 480, quality: 80})
+            return (
+              <a
+                class="featured-slide-card"
+                href={`/product/${product.slug}`}
+                data-astro-prefetch
+              >
+                <div class="featured-slide-frame">
+                  {thumb ? (
+                    <img
+                      src={thumb}
+                      alt={product.photos?.[0]?.alt || product.name}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <div class="photo-placeholder">
+                      <span class="photo-placeholder-code">{product.productCode}</span>
+                      <span>Photo pending</span>
+                    </div>
+                  )}
+                </div>
+                <div class="featured-slide-body">
+                  <span class="product-code">{product.productCode}</span>
+                  <h3 class="featured-slide-title">{product.name}</h3>
+                  <span class="product-price">{formatPrice(product.price)}</span>
+                </div>
+              </a>
+            )
+          })}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Full Interactive Catalogue -->
+  <section id="catalogue" class="home-section catalogue-section" data-reveal aria-labelledby="catalogue-heading">
+    <div class="section-heading-row">
+      <div>
+        <p class="section-eyebrow">Complete collection</p>
+        <h2 id="catalogue-heading">Product Catalogue</h2>
+      </div>
+    </div>
+
+    <CategoryNav categories={categories} activeSlug={null} />
+
+    {
+      !isSanityConfigured && (
+        <p class="sample-notice">
+          Showing clearly marked sample entries because Sanity is not yet connected. Add your
+          project ID in environment variables and publish real items in Sanity Studio to replace
+          these.
+        </p>
+      )
+    }
+
+    {
+      products.length > 0 ? (
+        <>
+          <CatalogueControls totalCount={products.length} />
+
+          <ul class="product-grid" data-product-grid aria-label="Catalogue items">
+            {products.map((product, index) => (
+              <ProductCard product={product} eager={index < 4} index={index} />
+            ))}
+          </ul>
+
+          <div class="empty-state" data-filter-empty hidden>
+            <h2>No matching items</h2>
+            <p>Try a different product name or code, or turn off the stock filter.</p>
+            <button type="button" class="btn btn-secondary" data-reset-filters>
+              Clear filters
+            </button>
+          </div>
+        </>
+      ) : (
+        <div class="empty-state">
+          <h2>Catalogue coming soon</h2>
+          <p>No items are published yet. Please check back shortly or contact us on WhatsApp.</p>
+          <a class="btn btn-secondary" href="/about" data-astro-prefetch>
+            Contact details
+          </a>
+        </div>
+      )
+    }
+  </section>
+
+  <!-- Why Shop With Us -->
+  <section class="home-section" data-reveal aria-labelledby="why-heading">
+    <div class="section-heading-row">
+      <div>
+        <p class="section-eyebrow">Local trust &amp; personal service</p>
+        <h2 id="why-heading">Why Customers Choose {settings.businessName}</h2>
+      </div>
+    </div>
+
+    <div class="why-grid">
+      <div class="why-card">
+        <span class="why-num">01</span>
+        <h3>Direct WhatsApp Ordering</h3>
+        <p>No account or complicated checkout. Tap any item and message us directly with its code.</p>
+      </div>
+      <div class="why-card">
+        <span class="why-num">02</span>
+        <h3>Clear Multi-Angle Photos</h3>
+        <p>Swipe through multiple views and zoom in on craftsmanship right from your phone.</p>
+      </div>
+      <div class="why-card">
+        <span class="why-num">03</span>
+        <h3>Real Store in Hadapsar</h3>
+        <p>Visit us in person in Ghondalenagar, Pune, or call directly before placing an order.</p>
+      </div>
+      <div class="why-card">
+        <span class="why-num">04</span>
+        <h3>Traditional &amp; Herbal Range</h3>
+        <p>Religious statues, festive decor, antique collectibles, and herbal soaps &amp; powders.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- About & Google Reviews Band -->
+  <section class="home-bottom-grid" data-reveal aria-label="About and customer reviews">
+    <div class="info-card info-card-accent">
+      <p class="section-eyebrow">About us</p>
+      <h2>{settings.aboutTagline}</h2>
+      <p>
+        {
+          settings.aboutStory ||
+            `${settings.businessName} is a local shop in Ghondalenagar, Hadapsar, Pune offering statues, decor items, antique collectibles, and herbal soaps & powders.`
+        }
+      </p>
+      <div class="action-group action-group-row">
+        <a class="btn btn-secondary" href="/about" data-astro-prefetch>
+          About &amp; directions
+        </a>
+        <WhatsAppButton
+          whatsappNumber={settings.whatsappNumber}
+          businessName={settings.businessName}
+        />
+      </div>
+    </div>
+
+    <div class="info-card">
+      <p class="section-eyebrow">Google Reviews</p>
+      <h2>
+        {
+          settings.googleRating
+            ? `${settings.googleRating.toFixed(1)} ★ on Google`
+            : 'See what customers say'
+        }
+      </h2>
+
+      {
+        previewReviews.length > 0 ? (
+          <ul class="mini-review-list">
+            {previewReviews.map((review) => (
+              <li class="mini-review-item">
+                <div class="review-stars" aria-label={`${review.rating} out of 5 stars`}>
+                  {'★'.repeat(review.rating)}
+                  {'☆'.repeat(5 - review.rating)}
+                </div>
+                <p class="mini-review-quote">“{review.quote}”</p>
+                <span class="mini-review-author">— {review.authorName}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>
+            Read verified customer feedback or leave a review for {settings.businessName} on Google
+            Maps.
+          </p>
+        )
+      }
+
+      <div class="action-group action-group-row">
+        <a class="btn btn-secondary" href="/reviews" data-astro-prefetch>
+          All reviews
+        </a>
+        <a class="btn btn-primary" href={googleLink} target="_blank" rel="noopener noreferrer">
+          View on Google
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  function initFeaturedCarousel() {
+    const track = document.querySelector<HTMLElement>('[data-featured-carousel]')
+    const prev = document.querySelector<HTMLButtonElement>('[data-carousel-prev]')
+    const next = document.querySelector<HTMLButtonElement>('[data-carousel-next]')
+    if (!track || track.dataset.bound === 'true') return
+    track.dataset.bound = 'true'
+
+    const scrollAmount = () => Math.max(260, Math.round(track.clientWidth * 0.72))
+
+    prev?.addEventListener('click', () => {
+      track.scrollBy({left: -scrollAmount(), behavior: 'smooth'})
+    })
+    next?.addEventListener('click', () => {
+      track.scrollBy({left: scrollAmount(), behavior: 'smooth'})
+    })
+  }
+
+  document.addEventListener('astro:page-load', initFeaturedCarousel)
+</script>

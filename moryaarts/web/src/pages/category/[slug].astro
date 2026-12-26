@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import CategoryNav from '../../components/CategoryNav.astro'
+import CatalogueControls from '../../components/CatalogueControls.astro'
+import ProductCard from '../../components/ProductCard.astro'
+import {getCategories, getProducts, isSanityConfigured} from '../../lib/sanity'
+import type {CategoryItem} from '../../lib/types'
+
+export async function getStaticPaths() {
+  const categories = await getCategories()
+  return categories.map((category) => ({
+    params: {slug: category.slug},
+    props: {category},
+  }))
+}
+
+interface Props {
+  category: CategoryItem
+}
+
+const {category} = Astro.props
+const [categories, allProducts] = await Promise.all([getCategories(), getProducts()])
+const products = allProducts.filter((product) => product.category?.slug === category.slug)
+---
+
+<BaseLayout
+  title={category.name}
+  description={`Browse ${category.name} at Morya Arts & Decoration, Pune. Order directly on WhatsApp.`}
+>
+  <CategoryNav categories={categories} activeSlug={category.slug} />
+
+  <header class="page-header">
+    <h1>{category.name}</h1>
+    <p class="page-meta">
+      {products.length === 1 ? '1 item' : `${products.length} items`}
+    </p>
+  </header>
+
+  {
+    !isSanityConfigured && (
+      <p class="sample-notice">
+        Showing clearly marked sample entries because Sanity is not yet connected.
+      </p>
+    )
+  }
+
+  {
+    products.length > 0 ? (
+      <>
+        <CatalogueControls totalCount={products.length} />
+
+        <ul class="product-grid" data-product-grid aria-label={category.name}>
+          {products.map((product, index) => (
+            <ProductCard product={product} eager={index < 4} index={index} />
+          ))}
+        </ul>
+
+        <div class="empty-state" data-filter-empty hidden>
+          <h2>No matching items in {category.name}</h2>
+          <p>Try a different name or code, or clear your filters.</p>
+          <button type="button" class="btn btn-secondary" data-reset-filters>
+            Clear filters
+          </button>
+        </div>
+      </>
+    ) : (
+      <div class="empty-state">
+        <h2>No items listed in {category.name} yet</h2>
+        <p>
+          Please check another category or message us on WhatsApp if you are looking for something
+          specific.
+        </p>
+        <div class="action-group action-group-row">
+          <a class="btn btn-secondary" href="/" data-astro-prefetch>
+            View all items
+          </a>
+          <a class="btn btn-primary" href="/about" data-astro-prefetch>
+            Contact us
+          </a>
+        </div>
+      </div>
+    )
+  }
+</BaseLayout>

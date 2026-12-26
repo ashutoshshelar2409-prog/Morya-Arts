@@ -1,0 +1,39 @@
+---
+import type {CategoryItem} from '../lib/types'
+
+interface Props {
+  categories: CategoryItem[]
+  activeSlug?: string | null
+}
+
+const {categories, activeSlug = null} = Astro.props
+---
+
+<nav class="category-nav" aria-label="Product categories">
+  <ul class="category-list">
+    <li>
+      <a
+        class="category-link"
+        href="/"
+        data-astro-prefetch
+        aria-current={activeSlug === null ? 'page' : undefined}
+      >
+        All items
+      </a>
+    </li>
+    {
+      categories.map((category) => (
+        <li>
+          <a
+            class="category-link"
+            href={`/category/${category.slug}`}
+            data-astro-prefetch
+            aria-current={activeSlug === category.slug ? 'page' : undefined}
+          >
+            {category.name}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

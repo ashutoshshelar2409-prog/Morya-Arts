@@ -1,0 +1,68 @@
+---
+import {formatPrice, getImageSrcSet, getImageUrl} from '../lib/sanity'
+import type {ProductItem} from '../lib/types'
+
+interface Props {
+  product: ProductItem
+  eager?: boolean
+  index?: number
+}
+
+const {product, eager = false, index = 0} = Astro.props
+const primaryPhoto = product.photos?.[0]
+const photoCount = product.photos?.length ?? 0
+const imageUrl = getImageUrl(primaryPhoto, {width: 640, quality: 80})
+const srcSet = getImageSrcSet(primaryPhoto, [400, 640, 800])
+const priceText = formatPrice(product.price)
+const isOutOfStock = product.status === 'out_of_stock'
+const hasNumericPrice = typeof product.price === 'number' && !Number.isNaN(product.price)
+---
+
+<li
+  class="product-card"
+  data-product-card
+  data-name={product.name.toLowerCase()}
+  data-code={product.productCode.toLowerCase()}
+  data-status={product.status}
+  data-price={hasNumericPrice ? String(product.price) : ''}
+  data-order={String(index)}
+>
+  <a class="product-card-link" href={`/product/${product.slug}`} data-astro-prefetch>
+    <div class="product-frame">
+      {
+        imageUrl ? (
+          <img
+            src={imageUrl}
+            srcset={srcSet}
+            sizes="(min-width: 72rem) 23vw, (min-width: 56rem) 30vw, 46vw"
+            alt={primaryPhoto?.alt || product.name}
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
+            fetchpriority={eager ? 'high' : undefined}
+          />
+        ) : (
+          <div class="photo-placeholder" aria-hidden="true">
+            <span class="photo-placeholder-code">{product.productCode}</span>
+            <span>Photo pending in Sanity Studio</span>
+          </div>
+        )
+      }
+      {
+        photoCount > 1 && (
+          <span class="photo-count-badge" aria-label={`${photoCount} photos`}>
+            {photoCount} photos
+          </span>
+        )
+      }
+    </div>
+
+    <div class="museum-label">
+      <span class="product-code">{product.productCode}</span>
+      <h2 class="product-title">{product.name}</h2>
+      <div class="product-price-row">
+        <span class="product-price">{priceText}</span>
+        {isOutOfStock && <span class="status-out">Out of stock</span>}
+      </div>
+    </div>
+  </a>
+</li>

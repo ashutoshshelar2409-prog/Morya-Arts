@@ -1,0 +1,50 @@
+---
+import {
+  buildGeneralWhatsAppUrl,
+  buildProductWhatsAppUrl,
+  getProductButtonLabel,
+} from '../lib/whatsapp'
+import type {ProductStatus} from '../lib/types'
+
+interface Props {
+  whatsappNumber: string
+  productName?: string
+  productCode?: string
+  pageUrl?: string
+  status?: ProductStatus
+  businessName?: string
+  fullWidth?: boolean
+}
+
+const {
+  whatsappNumber,
+  productName,
+  productCode,
+  pageUrl,
+  status = 'available',
+  businessName = 'Morya Arts & Decoration',
+  fullWidth = false,
+} = Astro.props
+
+const isProduct = Boolean(productName && productCode && pageUrl)
+const href = isProduct
+  ? buildProductWhatsAppUrl({
+      whatsappNumber,
+      productName: productName!,
+      productCode: productCode!,
+      pageUrl: pageUrl!,
+      status,
+    })
+  : buildGeneralWhatsAppUrl(whatsappNumber, businessName)
+
+const label = isProduct ? getProductButtonLabel(status) : 'Message on WhatsApp'
+---
+
+<a
+  class={`btn btn-primary${fullWidth ? ' btn-full' : ''}`}
+  href={href}
+  target="_blank"
+  rel="noopener noreferrer"
+>
+  {label}
+</a>

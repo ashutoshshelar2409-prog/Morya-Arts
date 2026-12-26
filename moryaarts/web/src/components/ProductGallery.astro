@@ -1,0 +1,275 @@
+---
+import {getImageSrcSet, getImageUrl} from '../lib/sanity'
+import type {SanityImageWithAlt} from '../lib/types'
+
+interface Props {
+  photos: SanityImageWithAlt[]
+  productName: string
+  productCode: string
+}
+
+const {photos, productName, productCode} = Astro.props
+
+const preparedPhotos = (photos && photos.length > 0 ? photos : [{alt: productName}]).map(
+  (photo, index) => ({
+    alt: photo.alt || `${productName} — photo ${index + 1}`,
+    mainUrl: getImageUrl(photo, {width: 960, quality: 85}),
+    zoomUrl: getImageUrl(photo, {width: 1600, quality: 88}),
+    thumbUrl: getImageUrl(photo, {width: 180, quality: 75}),
+    srcSet: getImageSrcSet(photo, [480, 720, 960]),
+  })
+)
+
+const hasMultiple = preparedPhotos.length > 1
+const hasAnyRealImage = preparedPhotos.some((p) => Boolean(p.mainUrl))
+---
+
+<section class="gallery" aria-label="Product photos" data-gallery>
+  <div class="gallery-stage-wrap">
+    <div class="gallery-track" data-gallery-track>
+      {
+        preparedPhotos.map((photo, index) => (
+          <div class="gallery-slide" data-slide-index={index}>
+            {photo.mainUrl ? (
+              <button
+                type="button"
+                class="gallery-zoom-btn"
+                data-open-lightbox={index}
+                data-zoom-src={photo.zoomUrl || photo.mainUrl}
+                data-zoom-alt={photo.alt}
+                aria-label={`View larger photo ${index + 1} of ${preparedPhotos.length}: ${photo.alt}`}
+              >
+                <img
+                  src={photo.mainUrl}
+                  srcset={photo.srcSet}
+                  sizes="(min-width: 52rem) 48vw, 94vw"
+                  alt={photo.alt}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  fetchpriority={index === 0 ? 'high' : undefined}
+                />
+              </button>
+            ) : (
+              <div class="photo-placeholder">
+                <span class="photo-placeholder-code">{productCode}</span>
+                <span>Photo pending in Sanity Studio</span>
+              </div>
+            )}
+          </div>
+        ))
+      }
+    </div>
+
+    {
+      hasMultiple && (
+        <>
+          <button
+            type="button"
+            class="gallery-nav-btn gallery-prev"
+            aria-label="Previous photo"
+            data-gallery-prev
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            class="gallery-nav-btn gallery-next"
+            aria-label="Next photo"
+            data-gallery-next
+          >
+            ›
+          </button>
+          <span class="gallery-counter" aria-live="polite" data-gallery-counter>
+            1 / {preparedPhotos.length}
+          </span>
+        </>
+      )
+    }
+
+    {hasAnyRealImage && <span class="gallery-hint">Tap photo to zoom</span>}
+  </div>
+
+  {
+    hasMultiple && (
+      <div class="gallery-thumbs" role="group" aria-label="Choose a photo">
+        {preparedPhotos.map((photo, index) => (
+          <button
+            type="button"
+            class="gallery-thumb"
+            data-thumb-index={index}
+            aria-label={`Show photo ${index + 1}`}
+            aria-current={index === 0 ? 'true' : 'false'}
+          >
+            {photo.thumbUrl ? (
+              <img src={photo.thumbUrl} alt="" loading="lazy" decoding="async" />
+            ) : (
+              <span class="sr-only">Photo {index + 1}</span>
+            )}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  {
+    hasAnyRealImage && (
+      <dialog class="lightbox" data-lightbox aria-label={`Photos of ${productName}`}>
+        <div class="lightbox-inner">
+          <div class="lightbox-header">
+            <span class="lightbox-count" data-lightbox-count>
+              1 / {preparedPhotos.length}
+            </span>
+            <button
+              type="button"
+              class="lightbox-close"
+              aria-label="Close full-screen photo"
+              data-lightbox-close
+            >
+              ×
+            </button>
+          </div>
+          <div class="lightbox-body">
+            {hasMultiple && (
+              <button
+                type="button"
+                class="lightbox-nav lightbox-prev"
+                aria-label="Previous photo"
+                data-lightbox-prev
+              >
+                ‹
+              </button>
+            )}
+            <img src="" alt="" data-lightbox-img />
+            {hasMultiple && (
+              <button
+                type="button"
+                class="lightbox-nav lightbox-next"
+                aria-label="Next photo"
+                data-lightbox-next
+              >
+                ›
+              </button>
+            )}
+          </div>
+          <p class="lightbox-caption" data-lightbox-caption></p>
+        </div>
+      </dialog>
+    )
+  }
+</section>
+
+<script>
+  function initGalleries() {
+    const galleries = document.querySelectorAll<HTMLElement>('[data-gallery]')
+
+    galleries.forEach((gallery) => {
+      if (gallery.dataset.bound === 'true') return
+      gallery.dataset.bound = 'true'
+
+      const track = gallery.querySelector<HTMLElement>('[data-gallery-track]')
+      const slides = Array.from(gallery.querySelectorAll<HTMLElement>('[data-slide-index]'))
+      const thumbs = Array.from(gallery.querySelectorAll<HTMLButtonElement>('[data-thumb-index]'))
+      const prevBtn = gallery.querySelector<HTMLButtonElement>('[data-gallery-prev]')
+      const nextBtn = gallery.querySelector<HTMLButtonElement>('[data-gallery-next]')
+      const counter = gallery.querySelector<HTMLElement>('[data-gallery-counter]')
+      const zoomButtons = Array.from(
+        gallery.querySelectorAll<HTMLButtonElement>('[data-open-lightbox]')
+      )
+
+      const lightbox = gallery.querySelector<HTMLDialogElement>('[data-lightbox]')
+      const lightboxImg = gallery.querySelector<HTMLImageElement>('[data-lightbox-img]')
+      const lightboxCount = gallery.querySelector<HTMLElement>('[data-lightbox-count]')
+      const lightboxCaption = gallery.querySelector<HTMLElement>('[data-lightbox-caption]')
+      const lightboxClose = gallery.querySelector<HTMLButtonElement>('[data-lightbox-close]')
+      const lightboxPrev = gallery.querySelector<HTMLButtonElement>('[data-lightbox-prev]')
+      const lightboxNext = gallery.querySelector<HTMLButtonElement>('[data-lightbox-next]')
+
+      let currentIndex = 0
+      const total = slides.length
+
+      const setActiveUI = (index: number) => {
+        currentIndex = Math.max(0, Math.min(index, total - 1))
+        thumbs.forEach((thumb, i) => {
+          thumb.setAttribute('aria-current', i === currentIndex ? 'true' : 'false')
+        })
+        if (counter) {
+          counter.textContent = `${currentIndex + 1} / ${total}`
+        }
+      }
+
+      const goToSlide = (index: number) => {
+        if (!track) return
+        const target = ((index % total) + total) % total
+        track.scrollTo({
+          left: target * track.clientWidth,
+          behavior: 'smooth',
+        })
+        setActiveUI(target)
+      }
+
+      thumbs.forEach((thumb) => {
+        thumb.addEventListener('click', () => {
+          const idx = Number(thumb.dataset.thumbIndex ?? 0)
+          goToSlide(idx)
+        })
+      })
+
+      prevBtn?.addEventListener('click', () => goToSlide(currentIndex - 1))
+      nextBtn?.addEventListener('click', () => goToSlide(currentIndex + 1))
+
+      // Sync thumbnail indicator & counter when user swipes on mobile
+      let scrollTimer: number | undefined
+      track?.addEventListener(
+        'scroll',
+        () => {
+          window.clearTimeout(scrollTimer)
+          scrollTimer = window.setTimeout(() => {
+            if (!track.clientWidth) return
+            const idx = Math.round(track.scrollLeft / track.clientWidth)
+            setActiveUI(idx)
+          }, 60)
+        },
+        {passive: true}
+      )
+
+      // Lightbox logic
+      const showInLightbox = (index: number) => {
+        if (!lightbox || !lightboxImg) return
+        const target = ((index % total) + total) % total
+        const btn = zoomButtons.find((b) => Number(b.dataset.openLightbox) === target)
+        if (!btn) return
+        lightboxImg.src = btn.dataset.zoomSrc ?? ''
+        lightboxImg.alt = btn.dataset.zoomAlt ?? ''
+        if (lightboxCaption) lightboxCaption.textContent = btn.dataset.zoomAlt ?? ''
+        if (lightboxCount) lightboxCount.textContent = `${target + 1} / ${total}`
+        setActiveUI(target)
+      }
+
+      zoomButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.openLightbox ?? 0)
+          showInLightbox(idx)
+          lightbox?.showModal()
+        })
+      })
+
+      lightboxClose?.addEventListener('click', () => lightbox?.close())
+      lightboxPrev?.addEventListener('click', () => showInLightbox(currentIndex - 1))
+      lightboxNext?.addEventListener('click', () => showInLightbox(currentIndex + 1))
+
+      lightbox?.addEventListener('click', (event) => {
+        if (event.target === lightbox) {
+          lightbox.close()
+        }
+      })
+
+      lightbox?.addEventListener('keydown', (event) => {
+        if (total < 2) return
+        if (event.key === 'ArrowRight') showInLightbox(currentIndex + 1)
+        if (event.key === 'ArrowLeft') showInLightbox(currentIndex - 1)
+      })
+    })
+  }
+
+  document.addEventListener('astro:page-load', initGalleries)
+</script>

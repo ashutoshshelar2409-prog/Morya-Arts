@@ -1,0 +1,116 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import WhatsAppButton from '../components/WhatsAppButton.astro'
+import {buildMapsUrl, getSiteSettings} from '../lib/sanity'
+import {cleanPhoneDigits} from '../lib/whatsapp'
+
+const settings = await getSiteSettings()
+const mapsUrl = buildMapsUrl(settings.address)
+const googleLink = settings.googleReviewsUrl || mapsUrl
+---
+
+<BaseLayout
+  title="About & Contact"
+  description={`About ${settings.businessName} in Hadapsar, Pune. ${settings.aboutTagline}. Get directions, call, or order on WhatsApp.`}
+>
+  <div class="about-layout">
+    <article class="about-card">
+      <p class="contact-label">About us</p>
+      <h1>About {settings.businessName}</h1>
+      <p class="about-line">{settings.aboutTagline}</p>
+      <p class="page-meta">{settings.tagline}</p>
+
+      <hr class="thin-divider" />
+
+      {
+        settings.aboutStory ? (
+          <p class="about-story">{settings.aboutStory}</p>
+        ) : (
+          <p class="about-story">
+            {settings.businessName} is a local shop in Ghondalenagar, Hadapsar, Pune offering
+            religious statues, home decor, decorative figurines, festive decoration, antique
+            collectibles, and herbal soaps &amp; powders. Customers can browse items online and
+            order directly by WhatsApp or phone call.
+          </p>
+        )
+      }
+
+      <div class="trust-grid about-trust">
+        <div class="trust-item">
+          <span class="trust-title">Personal local service</span>
+          <span class="trust-desc">Speak directly with the shop for photos, sizes, or availability.</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-title">Visit the store</span>
+          <span class="trust-desc">See items in person at Hadapsar, Pune.</span>
+        </div>
+      </div>
+
+      <hr class="thin-divider" />
+
+      <div class="action-group action-group-row">
+        <a class="btn btn-primary" href="/" data-astro-prefetch>
+          Browse catalogue
+        </a>
+        <a class="btn btn-secondary" href="/reviews" data-astro-prefetch>
+          Google Reviews
+        </a>
+      </div>
+    </article>
+
+    <aside class="about-card" aria-label="Contact details">
+      <h2>Visit &amp; Contact</h2>
+
+      <div class="contact-block">
+        <p class="contact-label">Shop address</p>
+        <p>{settings.address}</p>
+        <a class="btn btn-secondary btn-full" href={mapsUrl} target="_blank" rel="noopener noreferrer">
+          Get directions on Google Maps
+        </a>
+      </div>
+
+      <div class="contact-block">
+        <p class="contact-label">Call us</p>
+        <div class="action-group">
+          {
+            settings.phones.map((phone) => (
+              <a
+                class="btn btn-secondary btn-full"
+                href={`tel:+91${cleanPhoneDigits(phone).slice(-10)}`}
+              >
+                Call {phone}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="contact-block">
+        <p class="contact-label">WhatsApp orders</p>
+        <WhatsAppButton
+          whatsappNumber={settings.whatsappNumber}
+          businessName={settings.businessName}
+          fullWidth
+        />
+      </div>
+
+      <div class="contact-block">
+        <p class="contact-label">Google listing</p>
+        <a href={googleLink} target="_blank" rel="noopener noreferrer">
+          View reviews or leave feedback on Google
+        </a>
+      </div>
+
+      {
+        settings.instagramUrl && (
+          <div class="contact-block">
+            <p class="contact-label">Instagram</p>
+            <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer">
+              Follow {settings.businessName} on Instagram
+            </a>
+          </div>
+        )
+      }
+    </aside>
+  </div>
+</BaseLayout>

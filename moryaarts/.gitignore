@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.local
+.sanity/
+*.tar.gz
+Catalog.xlsx
+.DS_Store
