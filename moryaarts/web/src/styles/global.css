@@ -2296,3 +2296,9 @@ p {
   border-color: #611241;
   color: #ffffff;
 }
+
+.related-section {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--gold);
+}

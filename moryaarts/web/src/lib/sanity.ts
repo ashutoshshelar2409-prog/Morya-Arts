@@ -157,68 +157,87 @@ const REVIEWS_QUERY = defineQuery(`
   }
 `)
 
-export async function getSiteSettings(): Promise<SiteSettings> {
-  if (!client) return DEFAULT_SITE_SETTINGS
-  try {
-    const data = await client.fetch<Partial<SiteSettings> | null>(SITE_SETTINGS_QUERY)
-    if (!data) return DEFAULT_SITE_SETTINGS
-    return {
-      businessName: data.businessName || DEFAULT_SITE_SETTINGS.businessName,
-      logo: data.logo ?? null,
-      heroHeading: data.heroHeading || DEFAULT_SITE_SETTINGS.heroHeading,
-      heroSubtext: data.heroSubtext || DEFAULT_SITE_SETTINGS.heroSubtext,
-      aboutStory: data.aboutStory || null,
-      whatsappNumber: data.whatsappNumber || DEFAULT_SITE_SETTINGS.whatsappNumber,
-      phones:
-        Array.isArray(data.phones) && data.phones.length > 0
-          ? data.phones
-          : DEFAULT_SITE_SETTINGS.phones,
-      address: data.address || DEFAULT_SITE_SETTINGS.address,
-      tagline: data.tagline || DEFAULT_SITE_SETTINGS.tagline,
-      aboutTagline: data.aboutTagline || DEFAULT_SITE_SETTINGS.aboutTagline,
-      instagramUrl: data.instagramUrl || null,
-      googleReviewsUrl: data.googleReviewsUrl || null,
-      googleRating: typeof data.googleRating === 'number' ? data.googleRating : null,
-      googleReviewCount:
-        typeof data.googleReviewCount === 'number' ? data.googleReviewCount : null,
-    }
-  } catch (err) {
-    console.warn('[sanity] Failed to fetch site settings, using defaults:', err)
-    return DEFAULT_SITE_SETTINGS
+let siteSettingsPromise: Promise<SiteSettings> | null = null
+let categoriesPromise: Promise<CategoryItem[]> | null = null
+let productsPromise: Promise<ProductItem[]> | null = null
+let reviewsPromise: Promise<ReviewItem[]> | null = null
+
+export function getSiteSettings(): Promise<SiteSettings> {
+  if (!client) return Promise.resolve(DEFAULT_SITE_SETTINGS)
+  if (!siteSettingsPromise) {
+    siteSettingsPromise = client
+      .fetch<Partial<SiteSettings> | null>(SITE_SETTINGS_QUERY)
+      .then((data) => {
+        if (!data) return DEFAULT_SITE_SETTINGS
+        return {
+          businessName: data.businessName || DEFAULT_SITE_SETTINGS.businessName,
+          logo: data.logo ?? null,
+          heroHeading: data.heroHeading || DEFAULT_SITE_SETTINGS.heroHeading,
+          heroSubtext: data.heroSubtext || DEFAULT_SITE_SETTINGS.heroSubtext,
+          aboutStory: data.aboutStory || null,
+          whatsappNumber: data.whatsappNumber || DEFAULT_SITE_SETTINGS.whatsappNumber,
+          phones:
+            Array.isArray(data.phones) && data.phones.length > 0
+              ? data.phones
+              : DEFAULT_SITE_SETTINGS.phones,
+          address: data.address || DEFAULT_SITE_SETTINGS.address,
+          tagline: data.tagline || DEFAULT_SITE_SETTINGS.tagline,
+          aboutTagline: data.aboutTagline || DEFAULT_SITE_SETTINGS.aboutTagline,
+          instagramUrl: data.instagramUrl || null,
+          googleReviewsUrl: data.googleReviewsUrl || null,
+          googleRating: typeof data.googleRating === 'number' ? data.googleRating : null,
+          googleReviewCount:
+            typeof data.googleReviewCount === 'number' ? data.googleReviewCount : null,
+        }
+      })
+      .catch((err) => {
+        console.warn('[sanity] Failed to fetch site settings, using defaults:', err)
+        return DEFAULT_SITE_SETTINGS
+      })
   }
+  return siteSettingsPromise
 }
 
-export async function getCategories(): Promise<CategoryItem[]> {
-  if (!client) return DEFAULT_CATEGORIES
-  try {
-    const data = await client.fetch<CategoryItem[]>(CATEGORIES_QUERY)
-    return Array.isArray(data) ? data : []
-  } catch (err) {
-    console.warn('[sanity] Failed to fetch categories:', err)
-    return []
+export function getCategories(): Promise<CategoryItem[]> {
+  if (!client) return Promise.resolve(DEFAULT_CATEGORIES)
+  if (!categoriesPromise) {
+    categoriesPromise = client
+      .fetch<CategoryItem[]>(CATEGORIES_QUERY)
+      .then((data) => (Array.isArray(data) ? data : []))
+      .catch((err) => {
+        console.warn('[sanity] Failed to fetch categories:', err)
+        return []
+      })
   }
+  return categoriesPromise
 }
 
-export async function getProducts(): Promise<ProductItem[]> {
-  if (!client) return SAMPLE_PRODUCTS
-  try {
-    const data = await client.fetch<ProductItem[]>(PRODUCTS_QUERY)
-    return Array.isArray(data) ? data.filter((item) => item.status !== 'hidden') : []
-  } catch (err) {
-    console.warn('[sanity] Failed to fetch products:', err)
-    return []
+export function getProducts(): Promise<ProductItem[]> {
+  if (!client) return Promise.resolve(SAMPLE_PRODUCTS)
+  if (!productsPromise) {
+    productsPromise = client
+      .fetch<ProductItem[]>(PRODUCTS_QUERY)
+      .then((data) => (Array.isArray(data) ? data.filter((item) => item.status !== 'hidden') : []))
+      .catch((err) => {
+        console.warn('[sanity] Failed to fetch products:', err)
+        return []
+      })
   }
+  return productsPromise
 }
 
-export async function getReviews(): Promise<ReviewItem[]> {
-  if (!client) return DEFAULT_REVIEWS
-  try {
-    const data = await client.fetch<ReviewItem[]>(REVIEWS_QUERY)
-    return Array.isArray(data) ? data : []
-  } catch (err) {
-    console.warn('[sanity] Failed to fetch reviews:', err)
-    return []
+export function getReviews(): Promise<ReviewItem[]> {
+  if (!client) return Promise.resolve(DEFAULT_REVIEWS)
+  if (!reviewsPromise) {
+    reviewsPromise = client
+      .fetch<ReviewItem[]>(REVIEWS_QUERY)
+      .then((data) => (Array.isArray(data) ? data : []))
+      .catch((err) => {
+        console.warn('[sanity] Failed to fetch reviews:', err)
+        return []
+      })
   }
+  return reviewsPromise
 }
 
 export function formatPrice(price?: number | null): string {

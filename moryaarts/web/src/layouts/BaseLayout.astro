@@ -11,9 +11,10 @@ interface Props {
   ogImage?: string | null
   canonicalUrl?: string
   hasStickyBar?: boolean
+  jsonLd?: Record<string, unknown> | null
 }
 
-const {title, description, ogImage, canonicalUrl, hasStickyBar = false} = Astro.props
+const {title, description, ogImage, canonicalUrl, hasStickyBar = false, jsonLd = null} = Astro.props
 const settings = await getSiteSettings()
 
 const pageTitle = title ? `${title} | ${settings.businessName}` : settings.businessName
@@ -22,8 +23,8 @@ const pageDescription =
 const resolvedCanonical =
   canonicalUrl || (Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.href)
 
-const logoFromSanity = getImageUrl(settings.logo, {width: 160, quality: 85})
-const logoSrc = logoFromSanity || '/logo.jpg'
+const logoFromSanity = getImageUrl(settings.logo, {width: 160, quality: 82})
+const logoSrc = logoFromSanity || '/logo.webp'
 const logoAlt = settings.logo?.alt || settings.businessName
 const resolvedOgImage =
   ogImage || (Astro.site ? new URL('/logo.jpg', Astro.site).href : '/logo.jpg')
@@ -48,6 +49,16 @@ const floatingWaUrl = buildGeneralWhatsAppUrl(settings.whatsappNumber, settings.
     <meta property="og:description" content={pageDescription} />
     <meta property="og:url" content={resolvedCanonical} />
     <meta property="og:image" content={resolvedOgImage} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+    <meta name="twitter:image" content={resolvedOgImage} />
+
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 
     <link rel="preconnect" href="https://cdn.sanity.io" crossorigin />
     <link rel="dns-prefetch" href="https://cdn.sanity.io" />

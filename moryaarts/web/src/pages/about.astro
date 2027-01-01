@@ -7,11 +7,39 @@ import {cleanPhoneDigits} from '../lib/whatsapp'
 const settings = await getSiteSettings()
 const mapsUrl = buildMapsUrl(settings.address)
 const googleLink = settings.googleReviewsUrl || mapsUrl
+const siteBase = Astro.site ? Astro.site.href.replace(/\/$/, '') : 'https://morya-arts.vercel.app'
+
+const localBusinessSchema: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  name: settings.businessName,
+  url: `${siteBase}/about`,
+  image: `${siteBase}/logo.jpg`,
+  telephone: settings.phones.map((p) => `+91${cleanPhoneDigits(p).slice(-10)}`),
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: settings.address,
+    addressLocality: 'Pune',
+    addressRegion: 'Maharashtra',
+    postalCode: '411028',
+    addressCountry: 'IN',
+  },
+  ...(settings.googleRating && settings.googleReviewCount
+    ? {
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: settings.googleRating,
+          reviewCount: settings.googleReviewCount,
+        },
+      }
+    : {}),
+}
 ---
 
 <BaseLayout
   title="About & Contact"
   description={`About ${settings.businessName} in Hadapsar, Pune. ${settings.aboutTagline}. Get directions, call, or order on WhatsApp.`}
+  jsonLd={localBusinessSchema}
 >
   <div class="about-layout">
     <article class="about-card">

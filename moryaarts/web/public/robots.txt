@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://morya-arts.vercel.app/sitemap.xml

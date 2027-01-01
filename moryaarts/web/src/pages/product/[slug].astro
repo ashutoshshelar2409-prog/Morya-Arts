@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import ProductCard from '../../components/ProductCard.astro'
 import ProductGallery from '../../components/ProductGallery.astro'
 import WhatsAppButton from '../../components/WhatsAppButton.astro'
 import {formatPrice, getImageUrl, getProducts, getSiteSettings} from '../../lib/sanity'
@@ -10,15 +11,21 @@ export async function getStaticPaths() {
   const products = await getProducts()
   return products.map((product) => ({
     params: {slug: product.slug},
-    props: {product},
+    props: {
+      product,
+      relatedProducts: products
+        .filter((p) => p._id !== product._id && p.category?.slug === product.category?.slug)
+        .slice(0, 4),
+    },
   }))
 }
 
 interface Props {
   product: ProductItem
+  relatedProducts: ProductItem[]
 }
 
-const {product} = Astro.props
+const {product, relatedProducts = []} = Astro.props
 const settings = await getSiteSettings()
 
 const priceText = formatPrice(product.price)
@@ -58,6 +65,30 @@ const metaDescriptionParts = [
   isOutOfStock ? 'Currently out of stock' : 'Order on WhatsApp',
 ].filter(Boolean)
 const metaDescription = metaDescriptionParts.join(' · ')
+
+const productSchema: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: product.name,
+  sku: product.productCode,
+  ...(product.category?.name ? {category: product.category.name} : {}),
+  ...(product.material ? {material: product.material} : {}),
+  ...(ogImage ? {image: [ogImage]} : {}),
+  url: canonicalUrl,
+  ...(typeof product.price === 'number' && !Number.isNaN(product.price)
+    ? {
+        offers: {
+          '@type': 'Offer',
+          price: product.price,
+          priceCurrency: 'INR',
+          availability: isOutOfStock
+            ? 'https://schema.org/OutOfStock'
+            : 'https://schema.org/InStock',
+          url: canonicalUrl,
+        },
+      }
+    : {}),
+}
 ---
 
 <BaseLayout
@@ -66,6 +97,7 @@ const metaDescription = metaDescriptionParts.join(' · ')
   ogImage={ogImage}
   canonicalUrl={canonicalUrl}
   hasStickyBar
+  jsonLd={productSchema}
 >
   <nav aria-label="Breadcrumb">
     <ol class="breadcrumb">
@@ -192,6 +224,29 @@ const metaDescription = metaDescriptionParts.join(' · ')
       }
     </section>
   </div>
+
+  {
+    relatedProducts.length > 0 && (
+      <section class="home-section related-section" aria-labelledby="related-heading">
+        <div class="section-heading-row">
+          <div>
+            <p class="section-eyebrow">More from {product.category?.name}</p>
+            <h2 id="related-heading">Related Items</h2>
+          </div>
+          {product.category?.slug && (
+            <a class="section-link" href={`/category/${product.category.slug}`} data-astro-prefetch>
+              View all →
+            </a>
+          )}
+        </div>
+        <ul class="product-grid" aria-label="Related products">
+          {relatedProducts.map((item, idx) => (
+            <ProductCard product={item} eager={false} index={idx} />
+          ))}
+        </ul>
+      </section>
+    )
+  }
 
   <!-- Sticky Mobile Bottom Order Bar -->
   <div class="mobile-order-bar" role="region" aria-label="Quick order bar">
