@@ -2,7 +2,7 @@ import type {APIRoute} from 'astro'
 import {getCategories, getProducts} from '../lib/sanity'
 
 export const GET: APIRoute = async ({site}) => {
-  const baseUrl = (site?.href || 'https://morya-arts.vercel.app').replace(/\/$/, '')
+  const baseUrl = (site?.href || 'https://moryaart.com').replace(/\/$/, '')
   const [categories, products] = await Promise.all([getCategories(), getProducts()])
 
   const urls: string[] = [

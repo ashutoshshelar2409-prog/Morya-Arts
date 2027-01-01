@@ -7,7 +7,7 @@ import {cleanPhoneDigits} from '../lib/whatsapp'
 const settings = await getSiteSettings()
 const mapsUrl = buildMapsUrl(settings.address)
 const googleLink = settings.googleReviewsUrl || mapsUrl
-const siteBase = Astro.site ? Astro.site.href.replace(/\/$/, '') : 'https://morya-arts.vercel.app'
+const siteBase = Astro.site ? Astro.site.href.replace(/\/$/, '') : 'https://moryaart.com'
 
 const localBusinessSchema: Record<string, unknown> = {
   '@context': 'https://schema.org',

@@ -1,6 +1,6 @@
 # Morya Arts & Decoration — Product Catalogue
 
-Static product catalogue built with **Astro** (`/web`), **Sanity** (`/studio`), and deployed on **Vercel** (`https://morya-arts.vercel.app`). Visitors browse products like a menu and order directly on WhatsApp or via optional Amazon, Flipkart, and Meesho links.
+Static product catalogue built with **Astro** (`/web`), **Sanity** (`/studio`), and deployed on **Vercel** (`https://moryaart.com`). Visitors browse products like a menu and order directly on WhatsApp or via optional Amazon, Flipkart, and Meesho links.
 
 ## Folder Structure
 
@@ -56,7 +56,7 @@ Hosted Studio URL: `https://morya-arts.sanity.studio`.
    - `PUBLIC_SANITY_PROJECT_ID` = `n7glskip`
    - `PUBLIC_SANITY_DATASET` = `production`
    - `PUBLIC_SANITY_API_VERSION` = `2026-03-01`
-   - `SITE_URL` = `https://morya-arts.vercel.app` *(update to your custom domain once added)*
+   - `SITE_URL` = `https://moryaart.com`
 4. Disable **Vercel Authentication** under **Settings → Deployment Protection** so public customers can view the site without logging in.
 
 ## 4. Automatic Rebuilds (Sanity Webhook → Vercel Deploy Hook)
